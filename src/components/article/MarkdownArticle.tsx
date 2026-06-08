@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useEffect, useState } from "react";
 
 const ByteMDViewer = dynamic(
   () => import("@/components/article/ByteMDViewer").then((module) => module.ByteMDViewer),
@@ -21,7 +22,17 @@ export const MarkdownArticle = ({
   emptyText = "暂无正文",
   className,
 }: MarkdownArticleProps) => {
+  const [isHydrated, setIsHydrated] = useState(false);
   const normalizedValue = normalizeMarkdownTables(value).trim();
+
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      setIsHydrated(true);
+    });
+    return () => {
+      window.cancelAnimationFrame(frame);
+    };
+  }, []);
 
   if (!normalizedValue) {
     return <p className="text-muted-foreground">{emptyText}</p>;
@@ -29,7 +40,11 @@ export const MarkdownArticle = ({
 
   return (
     <div className={["article-markdown", className].filter(Boolean).join(" ")}>
-      <ByteMDViewer value={normalizedValue} />
+      {isHydrated ? (
+        <ByteMDViewer value={normalizedValue} />
+      ) : (
+        <div className="markdown-body break-words whitespace-pre-wrap">{normalizedValue}</div>
+      )}
     </div>
   );
 };

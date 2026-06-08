@@ -30,6 +30,7 @@ const numberFormatter = new Intl.NumberFormat("zh-CN");
 
 interface HotRankingBoardProps {
   embedded?: boolean;
+  initialData?: HotArticlesResponse | null;
 }
 
 const formatMetric = (value?: number): string => {
@@ -105,18 +106,21 @@ const HotCover = ({
   </div>
 );
 
-export const HotRankingBoard = ({ embedded = false }: HotRankingBoardProps) => {
+export const HotRankingBoard = ({ embedded = false, initialData = null }: HotRankingBoardProps) => {
   const [page, setPage] = useState(1);
   const [refreshNonce, setRefreshNonce] = useState(0);
-  const [data, setData] = useState<HotArticlesResponse | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [data, setData] = useState<HotArticlesResponse | null>(initialData);
+  const [isLoading, setIsLoading] = useState(!initialData);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
 
     const load = async () => {
-      setIsLoading(true);
+      const canKeepInitialData = page === 1 && refreshNonce === 0 && initialData;
+      if (!canKeepInitialData) {
+        setIsLoading(true);
+      }
       setErrorMessage(null);
 
       try {
@@ -141,7 +145,7 @@ export const HotRankingBoard = ({ embedded = false }: HotRankingBoardProps) => {
     return () => {
       cancelled = true;
     };
-  }, [page, refreshNonce]);
+  }, [initialData, page, refreshNonce]);
 
   const items = data?.items ?? EMPTY_HOT_ITEMS;
   const leadItem = items[0] ?? null;

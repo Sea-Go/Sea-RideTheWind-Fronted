@@ -5,6 +5,15 @@ import { Layout } from "@/components/layout/layout";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { buildSiteUrl, SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo/site";
+
+export const metadata = {
+  title: SITE_NAME,
+  description: SITE_DESCRIPTION,
+  alternates: {
+    canonical: buildSiteUrl("/"),
+  },
+};
 
 export default function Home() {
   return (

@@ -237,6 +237,7 @@ interface CardListProps {
   query?: string;
   tabSlug?: DashboardTabSlug;
   mode?: DashboardSearchMode;
+  initialFeed?: DashboardFeedResponse | null;
 }
 
 const toNumber = (value: unknown, fallback = 0): number =>
@@ -346,6 +347,7 @@ export const CardList = ({
   query = "",
   tabSlug = DEFAULT_DASHBOARD_TAB,
   mode = DEFAULT_DASHBOARD_SEARCH_MODE,
+  initialFeed = null,
 }: CardListProps) => {
   const router = useRouter();
   const normalizedQuery = useMemo(() => query.trim(), [query]);
@@ -361,19 +363,25 @@ export const CardList = ({
   );
   const isSearchMode = effectiveQuery.length > 0;
   const isExplicitSearchMode = normalizedQuery.length > 0;
-  const [posts, setPosts] = useState<DashboardPost[]>([]);
-  const [authorResults, setAuthorResults] = useState<DashboardAuthorSearchResult[]>([]);
+  const [posts, setPosts] = useState<DashboardPost[]>(initialFeed?.posts ?? []);
+  const [authorResults, setAuthorResults] = useState<DashboardAuthorSearchResult[]>(
+    initialFeed?.authorResults ?? [],
+  );
   const [searchEvidenceView, setSearchEvidenceView] =
-    useState<DashboardSearchEvidenceViewState | null>(null);
+    useState<DashboardSearchEvidenceViewState | null>(initialFeed?.searchEvidence ?? null);
   const [selectedSearchResultId, setSelectedSearchResultId] = useState<string | null>(null);
-  const [searchUpdatedAt, setSearchUpdatedAt] = useState("");
-  const [isLoading, setIsLoading] = useState(true);
+  const [searchUpdatedAt, setSearchUpdatedAt] = useState(
+    initialFeed ? createCurrentTimeLabel() : "",
+  );
+  const [isLoading, setIsLoading] = useState(!initialFeed);
   const [fetchErrorMessage, setFetchErrorMessage] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [likeMetaMap, setLikeMetaMap] = useState<Record<string, LikeMeta>>({});
   const [favoriteMetaMap, setFavoriteMetaMap] = useState<Record<string, FavoriteMeta>>({});
-  const [authorIdMap, setAuthorIdMap] = useState<Record<string, string>>({});
+  const [authorIdMap, setAuthorIdMap] = useState<Record<string, string>>(
+    initialFeed?.authorIdMap ?? {},
+  );
   const [favoriteDialogPost, setFavoriteDialogPost] = useState<Pick<
     DashboardPost,
     "id" | "title" | "image"
@@ -508,7 +516,13 @@ export const CardList = ({
         mode,
         token: currentToken,
       });
-      const cachedFeed = isManualRefresh ? null : readDashboardFeedMemoryCache(cacheKey);
+      const memoryFeed = isManualRefresh ? null : readDashboardFeedMemoryCache(cacheKey);
+      const canUseInitialFeed =
+        !isManualRefresh &&
+        !normalizedQuery &&
+        mode === DEFAULT_DASHBOARD_SEARCH_MODE &&
+        Boolean(initialFeed);
+      const cachedFeed = memoryFeed ?? (canUseInitialFeed ? initialFeed : null);
       let showedCachedFeed = false;
 
       setToken(currentToken);
@@ -593,6 +607,7 @@ export const CardList = ({
   }, [
     effectiveQuery,
     applyDashboardFeedView,
+    initialFeed,
     loadFavoriteStates,
     loadLikeStates,
     mode,

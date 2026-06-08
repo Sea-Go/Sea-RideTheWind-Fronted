@@ -21,6 +21,7 @@ const FALLBACK_TITLE = "未命名文章";
 const FALLBACK_AUTHOR = "未知作者";
 const FALLBACK_CONTENT = "暂无摘要";
 const INVALID_ID_PREFIX = "article-";
+const PUBLISHED_ARTICLE_STATUS = 2;
 const SEARCH_TOP_K = 20;
 const RECOMMEND_SURFACE = "dashboard_recommend";
 const RECO_FRESH_TTL_MS = 5 * 60 * 1000;
@@ -65,6 +66,9 @@ const toFiniteNumber = (value: unknown): number | null => {
   const parsed = toNumber(value, Number.NaN);
   return Number.isFinite(parsed) ? parsed : null;
 };
+
+const isPublishedArticleRecord = (article: Record<string, unknown>): boolean =>
+  toNumber(article.status, 0) === PUBLISHED_ARTICLE_STATUS;
 
 const toStringArray = (value: unknown): string[] =>
   Array.isArray(value)
@@ -563,7 +567,7 @@ const hydrateArticle = async (
       { raw: true },
     );
     const article = pickArticleFromPayload(payload);
-    if (!article) {
+    if (!article || !isPublishedArticleRecord(article)) {
       return null;
     }
     const normalizedArticle = {
@@ -596,7 +600,8 @@ const loadLatestArticleFallback = async (
   );
   const articles = pickFirstArray(payload)
     .map(asRecord)
-    .filter((item): item is Record<string, unknown> => Boolean(item));
+    .filter((item): item is Record<string, unknown> => Boolean(item))
+    .filter(isPublishedArticleRecord);
   const posts = articles.map((article, index) => toDashboardPost(article, index));
   const authorIdMap = Object.fromEntries(
     articles
