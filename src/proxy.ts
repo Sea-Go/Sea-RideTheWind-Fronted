@@ -67,5 +67,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|.*\\..*).*)"],
+  // v1/knowledge 承载桌面 WhaleHall 的 Bearer API（src/app/v1/knowledge），
+  // 不走网页会话登录墙。
+  matcher: ["/((?!api|v1/knowledge|_next/static|_next/image|favicon.ico|.*\\..*).*)"],
 };

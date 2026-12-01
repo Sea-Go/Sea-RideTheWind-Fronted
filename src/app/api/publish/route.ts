@@ -2,12 +2,6 @@ import { promises as fs } from "fs";
 import { NextRequest, NextResponse } from "next/server";
 import path from "path";
 
-import {
-  getRequiredArticleServerUrl,
-  resolveAuthorizationHeader,
-} from "@/app/api/_shared/article-upload";
-import { generateCoverAssetFromContent } from "@/lib/cover";
-
 const escapeYamlString = (value: string) => value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
 
 export async function POST(request: NextRequest) {
@@ -22,24 +16,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: "文章内容不能为空" }, { status: 400 });
     }
 
-    let finalCover = typeof cover === "string" && cover.trim() ? cover.trim() : "";
-    if (!finalCover) {
-      const authorization = resolveAuthorizationHeader(request);
-      if (!authorization) {
-        return NextResponse.json({ success: false, error: "未授权访问" }, { status: 401 });
-      }
-
-      const generatedResult = await generateCoverAssetFromContent({
-        title: title.trim(),
-        content: content.trim(),
-        upload: {
-          articleServerUrl: getRequiredArticleServerUrl(),
-          authorization,
-        },
-      });
-
-      finalCover = generatedResult.cover;
-    }
+    // AI 文生图封面已下线:封面仅取调用方显式传入的地址。
+    const finalCover = typeof cover === "string" && cover.trim() ? cover.trim() : "";
 
     const now = new Date();
     const year = now.getFullYear();

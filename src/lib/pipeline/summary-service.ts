@@ -1,5 +1,5 @@
 import { processDocument } from "./document-processor";
-import { callDashScopeChatJson } from "./llm-service";
+import { callChatJson } from "./llm-service";
 import type { StructuredSummary, SummaryGenerationResult } from "./types";
 
 const STOP_WORDS = new Set([
@@ -144,7 +144,7 @@ export const generateStructuredSummary = ({
     "你是一个中文摘要助手。你必须严格依据原文内容，不得添加原文没有的信息。请输出严格JSON。";
   const userPrompt = `请阅读下列文章内容，生成结构化摘要。\n\n输出JSON字段必须为：\n{\n  \"title\": string,\n  \"domain\": string,\n  \"coreProblem\": string,\n  \"keyContributions\": string[],\n  \"keywords\": string[],\n  \"tone\": \"academic\" | \"engineering\" | \"general\"\n}\n\n硬性要求：\n1) 所有字段必须来自原文，不可杜撰\n2) keyContributions 输出1-3条\n3) keywords 输出3-6条，优先使用原文关键词\n4) coreProblem 与 keyContributions 尽量贴近原文表达\n5) 仅输出JSON\n\n标题：${title?.trim() || "（无标题）"}\n正文：${normalizedText.slice(0, 6000)}`;
 
-  return callDashScopeChatJson<Partial<StructuredSummary>>({
+  return callChatJson<Partial<StructuredSummary>>({
     systemPrompt,
     userPrompt,
   })

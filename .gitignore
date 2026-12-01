@@ -63,3 +63,4 @@ yarn-error.log*
 # HelloAGENTS docs
 helloagents/
 .vscode/
+.claude/

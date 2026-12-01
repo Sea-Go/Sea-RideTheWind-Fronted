@@ -60,6 +60,7 @@ export default function PostPage() {
   const [content, setContent] = useState("");
   const [cover, setCover] = useState<string | null>(null);
   const [coverPreviewSrc, setCoverPreviewSrc] = useState<string | null>(null);
+  const [coverPrompt, setCoverPrompt] = useState<string | null>(null);
   const [isCoverPreviewFailed, setIsCoverPreviewFailed] = useState(false);
   const [isUploadingCover, setIsUploadingCover] = useState(false);
   const [isGeneratingCover, setIsGeneratingCover] = useState(false);
@@ -197,15 +198,16 @@ export default function PostPage() {
     }
   };
 
-  const handleGenerateCover = async () => {
+  // 文生图已下线:AI 按钮生成封面提示词,供人工出图后手动上传。
+  const handleGenerateCoverPrompt = async () => {
     if (!content.trim()) {
-      setErrorMessage("请先填写正文内容，再生成封面。");
-      return null;
+      setErrorMessage("请先填写正文内容，再生成封面提示词。");
+      return;
     }
 
     if (!token) {
       router.push("/login?next=/post");
-      return null;
+      return;
     }
 
     try {
@@ -221,21 +223,18 @@ export default function PostPage() {
 
       if (!response.ok) {
         const responseText = await response.text();
-        throw new Error(responseText || "封面生成失败，请稍后重试。");
+        throw new Error(responseText || "提示词生成失败，请稍后重试。");
       }
 
-      const data = (await response.json()) as { cover?: unknown };
-      if (typeof data.cover !== "string" || !data.cover.trim()) {
-        throw new Error("封面生成成功，但返回的封面地址无效。");
+      const data = (await response.json()) as { prompt?: unknown };
+      if (typeof data.prompt !== "string" || !data.prompt.trim()) {
+        throw new Error("提示词生成成功，但返回内容无效。");
       }
 
-      const generatedCover = data.cover.trim();
-      setCoverWithPreviewReset(generatedCover);
+      setCoverPrompt(data.prompt.trim());
       setErrorMessage(null);
-      return generatedCover;
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "AI 封面生成失败，请稍后重试。");
-      return null;
+      setErrorMessage(error instanceof Error ? error.message : "AI 提示词生成失败，请稍后重试。");
     } finally {
       setIsGeneratingCover(false);
     }
@@ -262,21 +261,11 @@ export default function PostPage() {
 
       setIsPublishing(true);
 
-      let finalCover = cover;
-      if (!finalCover) {
-        finalCover = await handleGenerateCover();
-      }
-
-      if (!finalCover) {
-        setErrorMessage("封面尚未准备好，请先上传封面或重新生成。");
-        return;
-      }
-
       const result = await createArticle(token, {
         title: title.trim(),
         brief: brief.trim() || undefined,
         content: content.trim(),
-        cover_image_url: finalCover,
+        cover_image_url: cover ?? undefined,
         secondary_tags: secondaryTags,
       });
 
@@ -380,17 +369,32 @@ export default function PostPage() {
                   <div className="w-full max-w-full lg:w-auto lg:max-w-56">
                     <Button
                       variant="outline"
-                      onClick={() => void handleGenerateCover()}
+                      onClick={() => void handleGenerateCoverPrompt()}
                       disabled={pageBusy}
                       className="w-full"
                     >
-                      {isGeneratingCover ? "生成中..." : "AI 生成封面"}
+                      {isGeneratingCover ? "生成中..." : "AI 封面提示词"}
                     </Button>
                   </div>
                 </div>
 
                 {isUploadingCover ? (
                   <p className="text-muted-foreground text-sm">封面上传中...</p>
+                ) : null}
+
+                {coverPrompt ? (
+                  <div className="space-y-2">
+                    <p className="text-muted-foreground text-xs">
+                      文生图服务已下线,以下为 AI
+                      生成的封面提示词,可复制到任意出图工具后手动上传封面:
+                    </p>
+                    <textarea
+                      readOnly
+                      value={coverPrompt}
+                      className="bg-background w-full resize-none rounded-lg border p-3 text-xs"
+                      rows={4}
+                    />
+                  </div>
                 ) : null}
               </div>
 

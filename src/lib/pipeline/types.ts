@@ -26,15 +26,9 @@ export interface ProcessedDocument {
   chunks: string[];
 }
 
-export interface CoverUploadOptions {
-  articleServerUrl: string;
-  authorization: string;
-}
-
 export interface CoverPipelineResult {
   summary: StructuredSummary;
   prompt: string;
-  cover: string;
   summarySource: GenerationSource;
   summaryGroundingScore: number;
   promptSource: GenerationSource;

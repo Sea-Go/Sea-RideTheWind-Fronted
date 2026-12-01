@@ -1,11 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import {
-  getRequiredArticleServerUrl,
-  resolveAuthorizationHeader,
-} from "@/app/api/_shared/article-upload";
 import { generateCoverAssetFromContent } from "@/lib/cover";
 
+// 文生图已下线:返回结构化摘要 + 封面提示词(供人工出图)。
 export async function POST(request: NextRequest) {
   try {
     const { title, content } = await request.json();
@@ -14,24 +11,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: "文章内容不能为空" }, { status: 400 });
     }
 
-    const authorization = resolveAuthorizationHeader(request);
-    if (!authorization) {
-      return NextResponse.json({ success: false, error: "未授权访问" }, { status: 401 });
-    }
-
     const result = await generateCoverAssetFromContent({
-      title,
+      title: typeof title === "string" ? title : undefined,
       content,
-      upload: {
-        articleServerUrl: getRequiredArticleServerUrl(),
-        authorization,
-      },
     });
 
     return NextResponse.json({
       success: true,
-      cover: result.cover,
-      isAIGenerated: true,
       prompt: result.prompt,
       promptSource: result.promptSource,
       promptGroundingMatchedCount: result.promptGroundingMatchedCount,
@@ -40,7 +26,7 @@ export async function POST(request: NextRequest) {
       summaryGroundingScore: result.summaryGroundingScore,
     });
   } catch (error) {
-    console.error("Failed to generate AI cover:", error);
-    return NextResponse.json({ success: false, error: "智能封面生成失败" }, { status: 500 });
+    console.error("Failed to generate cover prompt:", error);
+    return NextResponse.json({ success: false, error: "封面提示词生成失败" }, { status: 500 });
   }
 }

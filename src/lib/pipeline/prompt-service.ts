@@ -1,5 +1,5 @@
 import { processDocument } from "./document-processor";
-import { callDashScopeChatJson } from "./llm-service";
+import { callChatJson } from "./llm-service";
 import { type PromptGenerationResult, type StructuredSummary } from "./types";
 
 const sanitizeArray = (value: unknown, max: number) => {
@@ -44,7 +44,7 @@ export const buildCoverPromptFromSummary = async ({
   const userPrompt = `Generate a text-to-image prompt for an article cover.\n\nReturn JSON only in this shape:\n{\n  \"prompt\": string,\n  \"grounding\": string[]\n}\n\nHard constraints:\n1) prompt must be in English and one sentence.\n2) No text, no watermark, no logo.\n3) Aspect ratio 3:4.\n4) grounding must list 2-4 short phrases copied from source text (exact or near-exact).\n5) Visual content must stay faithful to source text, no invented setting.\n\nSource title: ${titleContext}\nSource content: ${normalizedText.slice(0, 6000)}\n\nSummary:\n- domain: ${summary.domain}\n- coreProblem: ${summary.coreProblem}\n- keyContributions: ${contributions}\n- keywords: ${keywords}`;
 
   try {
-    const generated = await callDashScopeChatJson<{
+    const generated = await callChatJson<{
       prompt?: unknown;
       grounding?: unknown;
     }>({
